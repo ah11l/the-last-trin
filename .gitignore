@@ -1,0 +1,13 @@
+# Godot 4+ specific ignores
+.godot/
+android/build/
+android/.build_version
+*.translation
+builds/
+*.apk
+*.aab
+*.keystore
+*.jks
+__pycache__/
+*.pyc
+.DS_Store
