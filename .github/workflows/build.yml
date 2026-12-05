@@ -1,1 +1,159 @@
+name: Build THE LAST TRAIN (Godot 4.3 - APK + AAB + Windows)
 
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+env:
+  GODOT_VERSION: "4.3"
+  GODOT_TAG: "4.3-stable"
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false -Xmx3g"
+
+jobs:
+  validate-and-build:
+    name: Validate, Import & Export (APK + AAB + Windows)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run static Python structure validator
+        run: python3 tests/validate_project.py
+
+      - name: Set up Java 17 (required for Android APK & AAB Gradle builds)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Cache Godot 4.3 binary, export templates & Gradle caches
+        id: cache-godot
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/godot-bin
+            ~/.local/share/godot/export_templates
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: godot-${{ env.GODOT_TAG }}-templates-gradle-v3
+
+      - name: Download Godot 4.3 Linux binary & export templates
+        run: |
+          set -euo pipefail
+          GODOT="/tmp/godot-bin/Godot_v${GODOT_TAG}_linux.x86_64"
+          TPL_DIR="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          if [ ! -x "$GODOT" ] || [ ! -f "$TPL_DIR/android_source.zip" ]; then
+            mkdir -p /tmp/godot-bin "$TPL_DIR"
+            curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_linux.x86_64.zip"
+            unzip -o /tmp/godot.zip -d /tmp/godot-bin
+            chmod +x "$GODOT"
+            curl -fsSL -o /tmp/templates.tpz "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_TAG}_export_templates.tpz"
+            unzip -o /tmp/templates.tpz -d /tmp/templates_unpack
+            mv /tmp/templates_unpack/templates/* "$TPL_DIR/"
+            rm -rf /tmp/godot.zip /tmp/templates.tpz /tmp/templates_unpack
+          fi
+
+      - name: Configure Android SDK, Keystore & Godot Android Build Template
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.android ~/.config/godot builds/windows android/build
+          if [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkeypair -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+          SDK_DIR="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          echo "Using Android SDK at: ${SDK_DIR}"
+          if [ -x "${SDK_DIR}/cmdline-tools/latest/bin/sdkmanager" ]; then
+            yes | "${SDK_DIR}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+            "${SDK_DIR}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" > /dev/null 2>&1 || true
+          fi
+          python3 tools/ci_configure_android.py
+          TPL_DIR="$HOME/.local/share/godot/export_templates/${GODOT_VERSION}.stable"
+          unzip -oq "$TPL_DIR/android_source.zip" -d android/build
+          printf '%s' "${GODOT_VERSION}.stable" > android/.build_version
+          touch android/build/.gdignore
+          chmod +x android/build/gradlew
+
+      - name: Godot 4.3 headless import & GDScript parse check
+        run: |
+          set -euo pipefail
+          GODOT="/tmp/godot-bin/Godot_v${GODOT_TAG}_linux.x86_64"
+          "$GODOT" --headless --path . --import 2>&1 | tee builds/godot_import.log
+          if grep -E "SCRIPT ERROR:|Parse Error:" builds/godot_import.log; then
+            echo "GDScript parse errors detected during Godot import!"
+            exit 1
+          fi
+
+      - name: Godot 4.3 headless runtime test suite (scenes, story, locks, save, RPC)
+        run: |
+          set -euo pipefail
+          GODOT="/tmp/godot-bin/Godot_v${GODOT_TAG}_linux.x86_64"
+          "$GODOT" --headless --path . --script res://tests/run_godot_tests.gd 2>&1 | tee builds/godot_tests.log
+          if grep -E "GODOT TEST FAIL:|SCRIPT ERROR:|Parse Error:" builds/godot_tests.log; then
+            echo "Godot runtime tests failed!"
+            exit 1
+          fi
+
+      - name: Export Android APK (Direct Install)
+        run: |
+          set -euo pipefail
+          GODOT="/tmp/godot-bin/Godot_v${GODOT_TAG}_linux.x86_64"
+          "$GODOT" --headless --path . --export-debug "Android APK" builds/THE_LAST_TRAIN.apk 2>&1 | tee builds/godot_android_apk_export.log
+          ls -lh builds/THE_LAST_TRAIN.apk
+
+      - name: Export Android AAB (Google Play App Bundle via Gradle)
+        run: |
+          set -euo pipefail
+          GODOT="/tmp/godot-bin/Godot_v${GODOT_TAG}_linux.x86_64"
+          if [ "${HAS_RELEASE_KEYSTORE:-false}" = "true" ]; then
+            echo "Exporting Release-Signed AAB for Google Play..."
+            "$GODOT" --headless --path . --export-release "Android AAB" builds/THE_LAST_TRAIN.aab 2>&1 | tee builds/godot_android_aab_export.log
+          else
+            echo "No release keystore secrets set — exporting Debug-Signed AAB..."
+            "$GODOT" --headless --path . --export-debug "Android AAB" builds/THE_LAST_TRAIN.aab 2>&1 | tee builds/godot_android_aab_export.log
+          fi
+          ls -lh builds/THE_LAST_TRAIN.aab
+
+      - name: Export Windows Desktop build
+        run: |
+          set -euo pipefail
+          GODOT="/tmp/godot-bin/Godot_v${GODOT_TAG}_linux.x86_64"
+          "$GODOT" --headless --path . --export-release "Windows Desktop" builds/windows/THE_LAST_TRAIN.exe 2>&1 | tee builds/godot_windows_export.log
+          ls -lh builds/windows/
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: THE_LAST_TRAIN-Android-APK
+          path: builds/THE_LAST_TRAIN.apk
+          retention-days: 30
+
+      - name: Upload Android AAB artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: THE_LAST_TRAIN-Android-AAB
+          path: builds/THE_LAST_TRAIN.aab
+          retention-days: 30
+
+      - name: Upload Windows Desktop artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: THE_LAST_TRAIN-Windows
+          path: builds/windows/
+          retention-days: 30
+
+      - name: Upload Godot Build & Parse Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: THE_LAST_TRAIN-Build-Logs
+          path: builds/*.log
+          retention-days: 14
