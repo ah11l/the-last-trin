@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Configure Godot 4.3 Android editor settings and optional release keystore signing in CI."""
+"""Configure Godot 4.3 Android editor settings and debug/release keystore signing in CI."""
 import base64
 import os
 from pathlib import Path
@@ -27,6 +27,10 @@ def main() -> None:
     settings_path.write_text(settings_content, encoding="utf-8")
     print(f"Wrote Godot editor settings to {settings_path}")
 
+    presets_path = Path("export_presets.cfg")
+    txt = presets_path.read_text(encoding="utf-8")
+    txt = txt.replace('keystore/debug=""', f'keystore/debug="{debug_ks}"')
+
     ks_b64 = os.environ.get("ANDROID_KEYSTORE_BASE64", "").strip()
     ks_alias = os.environ.get("ANDROID_KEY_ALIAS", "").strip()
     ks_store_pass = os.environ.get("ANDROID_KEYSTORE_PASSWORD", "").strip()
@@ -38,16 +42,16 @@ def main() -> None:
         release_ks.parent.mkdir(parents=True, exist_ok=True)
         release_ks.write_bytes(base64.b64decode(ks_b64))
 
-        presets_path = Path("export_presets.cfg")
-        txt = presets_path.read_text(encoding="utf-8")
         txt = txt.replace('keystore/release=""', f'keystore/release="{release_ks}"')
         txt = txt.replace('keystore/release_user=""', f'keystore/release_user="{ks_alias}"')
         txt = txt.replace('keystore/release_password=""', f'keystore/release_password="{ks_key_pass}"')
-        presets_path.write_text(txt, encoding="utf-8")
         has_release = True
         print("Configured release keystore signing in export_presets.cfg")
     else:
         print("No release keystore secrets provided; AAB export will use debug signing.")
+
+    presets_path.write_text(txt, encoding="utf-8")
+    print(f"Configured debug keystore path in {presets_path}: {debug_ks}")
 
     gh_env = os.environ.get("GITHUB_ENV", "")
     if gh_env:
