@@ -1,0 +1,84 @@
+[gd_scene load_steps=17 format=3]
+
+[ext_resource type="Script" path="res://scripts/main.gd" id="1_main"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="2_player"]
+[ext_resource type="Script" path="res://scripts/story_manager.gd" id="3_story"]
+[ext_resource type="Script" path="res://scripts/network_manager.gd" id="4_network"]
+[ext_resource type="Script" path="res://scripts/save_manager.gd" id="5_save"]
+[ext_resource type="Script" path="res://scripts/audio_director.gd" id="6_audio"]
+[ext_resource type="PackedScene" path="res://scenes/chapters/ch01_platform_zero.tscn" id="7_ch01"]
+[ext_resource type="PackedScene" path="res://scenes/chapters/ch02_carriage_of_names.tscn" id="8_ch02"]
+[ext_resource type="PackedScene" path="res://scenes/chapters/ch03_moving_forest.tscn" id="9_ch03"]
+[ext_resource type="PackedScene" path="res://scenes/chapters/ch04_drowned_station.tscn" id="10_ch04"]
+[ext_resource type="PackedScene" path="res://scenes/chapters/ch05_clockwork_city.tscn" id="11_ch05"]
+[ext_resource type="PackedScene" path="res://scenes/chapters/ch06_last_passenger.tscn" id="12_ch06"]
+[ext_resource type="PackedScene" path="res://scenes/chapters/ch07_beyond_terminus.tscn" id="13_ch07"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_night"]
+sky_top_color = Color(0.006, 0.009, 0.03, 1)
+sky_horizon_color = Color(0.035, 0.048, 0.11, 1)
+ground_bottom_color = Color(0.004, 0.005, 0.014, 1)
+ground_horizon_color = Color(0.02, 0.026, 0.06, 1)
+
+[sub_resource type="Sky" id="Sky_night"]
+sky_material = SubResource("ProceduralSkyMaterial_night")
+
+[sub_resource type="Environment" id="Environment_night"]
+background_mode = 2
+sky = SubResource("Sky_night")
+ambient_light_source = 2
+ambient_light_color = Color(0.16, 0.22, 0.42, 1)
+ambient_light_energy = 0.52
+tonemap_mode = 2
+fog_enabled = true
+fog_light_color = Color(0.045, 0.068, 0.155, 1)
+fog_density = 0.016
+
+[node name="TheLastTrain" type="Node3D"]
+script = ExtResource("1_main")
+
+[node name="NightAtmosphere" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_night")
+
+[node name="MoonDirectional" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.882948, -0.314138, 0.348885, 0.000000, 0.743145, 0.669131, -0.469472, -0.590807, 0.656158, 0, 12, 0)
+light_color = Color(0.55, 0.68, 1, 1)
+light_energy = 0.42
+shadow_enabled = false
+
+[node name="StoryManager" type="Node" parent="."]
+script = ExtResource("3_story")
+
+[node name="TrainNetwork" type="Node" parent="."]
+script = ExtResource("4_network")
+
+[node name="SaveManager" type="Node" parent="."]
+script = ExtResource("5_save")
+
+[node name="AudioDirector" type="Node" parent="."]
+script = ExtResource("6_audio")
+
+[node name="PlatformBase" type="Node3D" parent="."]
+
+[node name="ChaptersRoot" type="Node3D" parent="."]
+
+[node name="Ch01_PlatformZero" parent="ChaptersRoot" instance=ExtResource("7_ch01")]
+
+[node name="Ch02_CarriageOfNames" parent="ChaptersRoot" instance=ExtResource("8_ch02")]
+
+[node name="Ch03_MovingForest" parent="ChaptersRoot" instance=ExtResource("9_ch03")]
+
+[node name="Ch04_DrownedStation" parent="ChaptersRoot" instance=ExtResource("10_ch04")]
+
+[node name="Ch05_ClockworkCity" parent="ChaptersRoot" instance=ExtResource("11_ch05")]
+
+[node name="Ch06_LastPassenger" parent="ChaptersRoot" instance=ExtResource("12_ch06")]
+
+[node name="Ch07_BeyondTerminus" parent="ChaptersRoot" instance=ExtResource("13_ch07")]
+
+[node name="EchoesRoot" type="Node3D" parent="."]
+
+[node name="RemotePlayersRoot" type="Node3D" parent="."]
+
+[node name="LocalPlayer" parent="." instance=ExtResource("2_player")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 24.5)

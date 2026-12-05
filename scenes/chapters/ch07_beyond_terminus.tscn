@@ -1,0 +1,15 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/chapters/chapter_zone.gd" id="1_zone"]
+
+[node name="Ch07_BeyondTerminus" type="Node3D"]
+script = ExtResource("1_zone")
+chapter_index = 6
+chapter_title = "Beyond the Terminus"
+zone_z_start = -156.0
+zone_z_end = -182.0
+accent_color = Color(1, 0.62, 0.26, 1)
+fog_color = Color(0.088, 0.062, 0.115, 1)
+fog_density = 0.015
+ambient_color = Color(0.26, 0.22, 0.35, 1)
+has_water_floor = false

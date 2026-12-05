@@ -1,0 +1,15 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/chapters/chapter_zone.gd" id="1_zone"]
+
+[node name="Ch05_ClockworkCity" type="Node3D"]
+script = ExtResource("1_zone")
+chapter_index = 4
+chapter_title = "The Clockwork City"
+zone_z_start = -96.0
+zone_z_end = -126.0
+accent_color = Color(0.95, 0.56, 0.24, 1)
+fog_color = Color(0.095, 0.062, 0.072, 1)
+fog_density = 0.017
+ambient_color = Color(0.28, 0.21, 0.24, 1)
+has_water_floor = false

@@ -1,0 +1,15 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/chapters/chapter_zone.gd" id="1_zone"]
+
+[node name="Ch04_DrownedStation" type="Node3D"]
+script = ExtResource("1_zone")
+chapter_index = 3
+chapter_title = "The Drowned Station"
+zone_z_start = -66.0
+zone_z_end = -96.0
+accent_color = Color(0.22, 0.54, 0.88, 1)
+fog_color = Color(0.028, 0.078, 0.145, 1)
+fog_density = 0.021
+ambient_color = Color(0.14, 0.24, 0.4, 1)
+has_water_floor = true

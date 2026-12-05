@@ -1,0 +1,15 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/chapters/chapter_zone.gd" id="1_zone"]
+
+[node name="Ch03_MovingForest" type="Node3D"]
+script = ExtResource("1_zone")
+chapter_index = 2
+chapter_title = "The Forest That Moves"
+zone_z_start = -36.0
+zone_z_end = -66.0
+accent_color = Color(0.16, 0.74, 0.66, 1)
+fog_color = Color(0.03, 0.092, 0.108, 1)
+fog_density = 0.02
+ambient_color = Color(0.13, 0.28, 0.31, 1)
+has_water_floor = false

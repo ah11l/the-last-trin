@@ -1,0 +1,15 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/chapters/chapter_zone.gd" id="1_zone"]
+
+[node name="Ch01_PlatformZero" type="Node3D"]
+script = ExtResource("1_zone")
+chapter_index = 0
+chapter_title = "Platform Zero"
+zone_z_start = 32.0
+zone_z_end = -6.0
+accent_color = Color(0.24, 0.52, 1, 1)
+fog_color = Color(0.045, 0.068, 0.155, 1)
+fog_density = 0.016
+ambient_color = Color(0.16, 0.22, 0.42, 1)
+has_water_floor = false
